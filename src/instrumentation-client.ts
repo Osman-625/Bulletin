@@ -20,8 +20,13 @@ if (posthogToken) {
     capture_pageview: true,
     capture_pageleave: true,
     autocapture: false,
+    capture_exceptions: true,
     disable_session_recording: process.env.NEXT_PUBLIC_POSTHOG_SESSION_REPLAY !== '1',
   })
+} else if (process.env.NODE_ENV === 'development') {
+  console.error(
+    'NEXT_PUBLIC_POSTHOG_TOKEN variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once NEXT_PUBLIC_POSTHOG_TOKEN is configured'
+  )
 }
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart

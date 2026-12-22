@@ -7,6 +7,7 @@ import { validateDisplayName } from '@/modules/users/display-name'
 import { reportServerError } from '@/shared/errors/error-reporting'
 import { checkActionRateLimit } from '@/shared/middleware/action-rate-limit'
 import { createAdminClient } from '@/infrastructure/database/admin'
+import { captureServerEvent } from '@/shared/constants/product-analytics-server'
 
 const REGISTRATION_ERROR = 'Could not create account. Try again or request a new invite.'
 
@@ -163,6 +164,12 @@ export async function completeRegistration(formData: FormData) {
       new_user_id: userId,
       display_name: displayName,
     },
+  })
+
+  await captureServerEvent(userId, 'invitation_accepted', {
+    role: invitation.role,
+    member_role: invitation.member_role,
+    organization_count: orgIds.length,
   })
 
   redirect('/login?registered=1')

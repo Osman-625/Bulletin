@@ -7,6 +7,8 @@ import { getDefaultAppPath } from '@/modules/auth/authz'
 import { ensureAuthUserProfile } from '@/modules/auth/sync-users'
 import { reportServerError } from '@/shared/errors/error-reporting'
 import { checkActionRateLimit } from '@/shared/middleware/action-rate-limit'
+import { captureServerEvent } from '@/shared/constants/product-analytics-server'
+import { emitProductLog } from '@/shared/constants/product-analytics-logs'
 
 const AUTH_TIMING_DUMMY_EMAIL = 'invalid-login@bulletin.invalid'
 
@@ -42,6 +44,9 @@ export async function login(formData: FormData) {
   if (signInError) {
     reportServerError('auth.login.sign_in_failed', signInError, {
       email: email === AUTH_TIMING_DUMMY_EMAIL ? null : email,
+    })
+    emitProductLog('warn', 'Login rejected: sign-in failed', {
+      'auth.reason': 'invalid_credentials',
     })
     redirect('/login?error=invalid_credentials')
   }
@@ -81,7 +86,13 @@ export async function login(formData: FormData) {
       email: user.email ?? email,
     })
   }
-  if (!profile?.role) redirect('/login?error=profile_missing')
+  if (!profile?.role) {
+    emitProductLog('error', 'Login blocked: user profile has no role', {
+      'auth.reason': 'profile_missing',
+      posthogDistinctId: user.id,
+    })
+    redirect('/login?error=profile_missing')
+  }
   await logAuditEvent({
     actorId: user.id,
     action: 'auth.login',
@@ -91,6 +102,15 @@ export async function login(formData: FormData) {
       email: user.email ?? email,
       role: profile.role,
     },
+  })
+
+  emitProductLog('info', 'User logged in', {
+    'auth.role': profile.role,
+    posthogDistinctId: user.id,
+  })
+  await captureServerEvent(user.id, 'user_logged_in', {
+    role: profile.role,
+    force_password_change: Boolean(profile.force_password_change),
   })
 
   if (profile?.force_password_change) redirect('/change-password')
@@ -114,6 +134,7 @@ export async function logout() {
       targetId: user.id,
       metadata: { email: user.email ?? null },
     })
+    await captureServerEvent(user.id, 'user_logged_out')
   }
   const { error: signOutError } = await supabase.auth.signOut()
   if (signOutError) {

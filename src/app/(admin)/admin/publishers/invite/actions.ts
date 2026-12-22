@@ -14,6 +14,7 @@ import {
 } from '@/modules/invitations/validation'
 import { checkActionRateLimit } from '@/shared/middleware/action-rate-limit'
 import { createClient } from '@/infrastructure/database/server'
+import { captureServerEvent } from '@/shared/constants/product-analytics-server'
 
 const INVITE_PUBLISHER_PATH = '/admin/publishers/invite'
 const INVITE_CREATE_ERROR = 'Could not create invite. Try again.'
@@ -83,6 +84,12 @@ export async function invitePublisher(formData: FormData) {
       org_ids: orgIds,
       expires_at: expiresAt.toISOString(),
     },
+  })
+
+  await captureServerEvent(access.userId, 'publisher_invited', {
+    member_role: memberRole,
+    organization_count: orgIds.length,
+    invitation_id: data.id,
   })
 
   redirect(`/admin/publishers/invite?created=${data.id}`)

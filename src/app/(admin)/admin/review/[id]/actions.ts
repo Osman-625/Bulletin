@@ -8,6 +8,7 @@ import { reportServerError } from '@/shared/errors/error-reporting'
 import { notifyAnnouncementReviewed } from '@/modules/notifications'
 import { checkActionRateLimit } from '@/shared/middleware/action-rate-limit'
 import { createClient } from '@/infrastructure/database/server'
+import { captureServerEvent } from '@/shared/constants/product-analytics-server'
 
 const REVIEW_WRITE_ERROR = 'review_failed'
 
@@ -146,6 +147,17 @@ export async function reviewAnnouncement(announcementId: string, formData: FormD
       comment,
     },
   })
+
+  await captureServerEvent(
+    access.userId,
+    action === 'approve' ? 'announcement_approved' : 'announcement_rejected',
+    {
+      announcement_id: announcementId,
+      organization_id: announcement.organization_id,
+      previous_status: announcement.status,
+      scheduled: action === 'approve' && Boolean(announcement.scheduled_publish_at),
+    }
+  )
 
   revalidatePath('/admin/review')
   revalidatePath('/admin')
