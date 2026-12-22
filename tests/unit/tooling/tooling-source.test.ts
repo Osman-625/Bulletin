@@ -161,9 +161,10 @@ describe('tooling source guards', () => {
     const layout = source('src/app/layout.tsx')
 
     expect(pkg.dependencies?.['@vercel/analytics']).toBeDefined()
-    expect(layout).toContain("import { Analytics } from '@vercel/analytics/next'")
-    expect(layout).toContain('<Analytics />')
-    expect(layout).toContain('<SpeedInsights />')
+    const insights = source('src/components/analytics/VercelInsights.tsx')
+    expect(layout).toContain('<VercelInsights />')
+    expect(insights).toContain('<Analytics beforeSend={dropQueryString} />')
+    expect(insights).toContain('<SpeedInsights beforeSend={dropQueryString} />')
   })
 
   it('wires Sentry error monitoring without hardcoded DSNs', () => {

@@ -49,6 +49,8 @@ export function reportServerError(context: string, error: unknown, metadata: Err
   if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
     Sentry.captureException(errorForCapture(error, log.message), {
       tags: { context },
+      // Database errors are all wrapped here and share a stack trace, so Sentry would merge them.
+      fingerprint: ['{{ default }}', context],
       extra: {
         code: log.code,
         details: log.details,

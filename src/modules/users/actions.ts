@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { logAuditEvent } from '@/modules/audit'
 import { getDefaultAppPath } from '@/modules/auth/authz'
 import { validatePassword } from '@/modules/auth/password-policy'
-import { reportServerError } from '@/shared/errors/error-reporting'
+import { reportServerError, reportServerWarning } from '@/shared/errors/error-reporting'
 import { checkActionRateLimit } from '@/shared/middleware/action-rate-limit'
 import { validateDisplayName } from '@/modules/users/display-name'
 import { createClient, createServiceClient } from '@/infrastructure/database/server'
@@ -173,7 +173,9 @@ export async function updateAccountPassword(formData: FormData) {
   })
 
   if (signInError) {
-    reportServerError('account.password.current_password_rejected', signInError, {
+    const report =
+      signInError.code === 'invalid_credentials' ? reportServerWarning : reportServerError
+    report('account.password.current_password_rejected', signInError, {
       user_id: user.id,
     })
     redirectWithStatus(returnTo, 'error', 'Current password is incorrect.')
