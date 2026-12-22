@@ -8,6 +8,7 @@ import { reportServerError } from '@/shared/errors/error-reporting'
 import { readOrganizationFormData } from '@/modules/organizations/validation'
 import { checkActionRateLimit } from '@/shared/middleware/action-rate-limit'
 import { createClient } from '@/infrastructure/database/server'
+import { captureServerEvent } from '@/shared/constants/product-analytics-server'
 
 const ORGANIZATION_CREATE_ERROR = 'Could not create organization. Try again.'
 
@@ -84,6 +85,11 @@ export async function createOrganization(formData: FormData) {
       status: 'approved',
       creator_membership: 'admin',
     },
+  })
+
+  await captureServerEvent(access.userId, 'organization_created', {
+    organization_id: organization.id,
+    org_type,
   })
 
   revalidatePath('/admin/orgs')

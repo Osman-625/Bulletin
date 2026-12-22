@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/nextjs'
+import posthog from 'posthog-js'
 
 type ClientErrorMetadataValue = string | number | boolean | null | undefined
 type ClientErrorMetadata = Record<string, ClientErrorMetadataValue>
@@ -57,6 +58,17 @@ export function reportClientError(
         occurred_at: log.occurred_at,
       },
     })
+  }
+
+  if (process.env.NEXT_PUBLIC_POSTHOG_TOKEN) {
+    try {
+      posthog.captureException(errorForCapture(error, log.message), {
+        context,
+        ...log.metadata,
+      })
+    } catch {
+      // Error reporting must never throw from an error boundary.
+    }
   }
 
   console.error('[client-error]', log)
