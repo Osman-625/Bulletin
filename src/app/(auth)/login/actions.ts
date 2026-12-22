@@ -5,7 +5,7 @@ import { logAuditEvent } from '@/modules/audit'
 import { createClient, createServiceClient } from '@/infrastructure/database/server'
 import { getDefaultAppPath } from '@/modules/auth/authz'
 import { ensureAuthUserProfile } from '@/modules/auth/sync-users'
-import { reportServerError } from '@/shared/errors/error-reporting'
+import { reportServerError, reportServerWarning } from '@/shared/errors/error-reporting'
 import { checkActionRateLimit } from '@/shared/middleware/action-rate-limit'
 
 const AUTH_TIMING_DUMMY_EMAIL = 'invalid-login@bulletin.invalid'
@@ -40,7 +40,10 @@ export async function login(formData: FormData) {
   const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
 
   if (signInError) {
-    reportServerError('auth.login.sign_in_failed', signInError, {
+    // A wrong password is normal; only a real sign-in fault should raise an alert.
+    const report =
+      signInError.code === 'invalid_credentials' ? reportServerWarning : reportServerError
+    report('auth.login.sign_in_failed', signInError, {
       email: email === AUTH_TIMING_DUMMY_EMAIL ? null : email,
     })
     redirect('/login?error=invalid_credentials')

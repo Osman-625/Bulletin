@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { Atkinson_Hyperlegible, Bricolage_Grotesque, Geist_Mono } from 'next/font/google'
-import { Analytics } from '@vercel/analytics/next'
-import { SpeedInsights } from '@vercel/speed-insights/next'
+import { VercelInsights } from '@/components/analytics/VercelInsights'
 import { headers } from 'next/headers'
 import { Providers } from './providers'
 import { getCanonicalSiteUrl } from '@/shared/constants/site'
@@ -80,8 +79,7 @@ export default async function RootLayout({
           Skip to content
         </a>
         <Providers nonce={nonce}>{children}</Providers>
-        <Analytics />
-        <SpeedInsights />
+        <VercelInsights />
       </body>
     </html>
   )

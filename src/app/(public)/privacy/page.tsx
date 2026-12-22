@@ -20,6 +20,11 @@ export default function PrivacyPage() {
             announcement views so campus publishers can understand which notices are being read.
           </p>
           <p>
+            Bulletin may use PostHog to count page visits and actions, and Sentry to report errors.
+            PostHog keeps a random ID in your browser. Search text, passwords, and form contents are
+            left out of both.
+          </p>
+          <p>
             Account, publishing, review, and audit data is used to operate the announcement
             workflow. Protected workspace data is limited by role-based access and Supabase Row
             Level Security.
